@@ -184,7 +184,13 @@ def month_table(name, selected, prefix, cohort):
     d = d.dropna(subset=["RID", "_month"])
     d["RID"] = d["RID"].astype(int)
     selected = [c for c in selected if c in d]
-    d = best_row_per_key(d, ["RID", "_month"], selected)
+    if name=="NEUROBAT":
+        # Complementary screening and baseline subtests may be on separate forms.
+        d = d.assign(_count=d[selected].notna().sum(axis=1)).sort_values(
+            ["RID","_month","_count"], ascending=[True,True,False],kind="stable")
+        d = d.groupby(["RID","_month"],as_index=False,sort=False)[[vc]+selected].first()
+    else:
+        d = best_row_per_key(d, ["RID", "_month"], selected)
     old_keys = d[["RID", vc]].drop_duplicates()
     old_cov = cohort.merge(old_keys, left_on=["RID", "index_visit_code"],
                            right_on=["RID", vc],
@@ -324,7 +330,7 @@ def model_pipe(kind="classification"):
                                  keep_empty_features=True)),
         ("scale", StandardScaler()),
     ]), slice(0, None))])
-    estimator = (LogisticRegression(C=0.03, solver="liblinear",
+    estimator = (LogisticRegression(C=0.03, solver="lbfgs", tol=1e-7,
                                     max_iter=3000,
                                     random_state=SEED)
                  if kind == "classification" else Ridge(alpha=10.0))

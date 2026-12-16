@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-if ! command -v uv >/dev/null 2>&1; then
-  echo "uv is required. Install it from https://docs.astral.sh/uv/ and rerun." >&2
-  exit 1
-fi
-
-uv sync --frozen --project "$PROJECT_DIR"
-PYTHON_BIN="$PROJECT_DIR/.venv/bin/python"
-
-"$PYTHON_BIN" "$PROJECT_DIR/scripts/check_inputs.py"
-"$PYTHON_BIN" "$PROJECT_DIR/scripts/run_final_analysis.py"
-"$PYTHON_BIN" "$PROJECT_DIR/scripts/run_oasis2_replication.py" --download
-"$PYTHON_BIN" "$PROJECT_DIR/scripts/build_publication.py"
-
-echo "Final outputs: $PROJECT_DIR/final_report_outputs"
-echo "Publication files: $PROJECT_DIR/publication"
+cd "$(dirname "$0")"
+uv sync --frozen --python 3.14
+py=".venv/bin/python"
+"$py" scripts/check_inputs.py
+"$py" scripts/run_final_analysis.py --keep-output
+"$py" scripts/run_oasis2_replication.py --download
+"$py" scripts/run_kitchen_sink_baseline.py
+"$py" scripts/run_ptau217.py
+"$py" scripts/run_domain_checks.py
+"$py" scripts/summarize_orders.py
+"$py" scripts/run_split_checks.py
+"$py" scripts/run_coverage_checks.py
+"$py" scripts/refit.py
+"$py" scripts/audit.py
+"$py" scripts/elastic_orders.py
+"$py" scripts/timing.py
+"$py" scripts/panel_intervals.py

@@ -1,105 +1,53 @@
-# Phenotyping Depth in MCI Progression
+# Staged Information Value for Predicting 24-Month Progression From Mild Cognitive Impairment to Dementia
 
-Reproducible code for the ADNI study **How Much Phenotyping Is Needed to
-Predict 24-Month Progression From Mild Cognitive Impairment to Dementia?**
+This repository contains the 14 analysis scripts and runner used for the revised manuscript. The study compares cognitive and functional assessments with MRI, APOE and biomarkers in 1,004 ADNI participants. It evaluates how test order, availability and measurement dates affect discrimination and calibration. The OASIS-2 analysis assesses feasibility only.
 
-Repository: <https://github.com/kapoorsuvan-cpu/adni-phenotyping-depth-progression>
+## Reproduce the analysis
 
-Participant-level data are not distributed in this repository. ADNI data may
-be downloaded only by approved investigators and may not be redistributed.
-The pipeline writes derived participant-level and summary CSV files locally;
-all CSV, spreadsheet, and generated-output paths are excluded from Git.
-
-## Data sources
-
-### ADNI primary analysis
-
-Request access through the official
-[ADNI data page](https://adni.loni.usc.edu/data-samples/adni-data/). After
-approval, download the 16 Study Data CSV exports listed below from the LONI
-Image and Data Archive. Preserve the filenames and place them in `csvs/`.
-
-| Domain | Required ADNI export |
-|---|---|
-| Diagnosis and outcome | `DXSUM.csv` |
-| Demographics | `PTDEMOG.csv` |
-| Basic clinical assessment | `GDSCALE.csv` |
-| Global cognition | `MMSE.csv`, `MOCA.csv` |
-| Global staging and function | `CDR.csv`, `FAQ.csv` |
-| Cognitive battery | `ADAS.csv`, `NEUROBAT.csv`, `UWNPSYCHSUM.csv` |
-| Structural MRI | `UCSFFSX7.csv` |
-| APOE | `APOERES.csv` |
-| Amyloid PET | `UCBERKELEY_AMY_6MM.csv` |
-| Plasma biomarker | `UGOTPTAU181.csv` |
-| CSF biomarkers | `UPENNBIOMK_MASTER.csv`, `UPENNBIOMK_ROCHE_ELECSYS.csv` |
-
-The exact required columns and source descriptions are recorded in
-[`DATA_REQUIREMENTS.md`](DATA_REQUIREMENTS.md) and
-[`input_manifest.json`](input_manifest.json).
-
-### OASIS-2 conceptual replication
-
-The replication uses the official OASIS-2 longitudinal subject-data workbook
-from [Washington University](https://sites.wustl.edu/oasisbrains/home/oasis-2/).
-`run_all.sh` downloads that workbook to
-`external_data/oasis2/oasis_longitudinal_demographics.xlsx` and records its
-SHA-256 checksum. Users remain responsible for the OASIS data-use terms.
-
-## Run the study
-
-Requirements:
-
-- macOS, Linux, or Windows Subsystem for Linux
-- Python 3.12 through 3.14
-- [`uv`](https://docs.astral.sh/uv/)
-- approved access to the required ADNI exports
-
-From the repository root:
+1. Install [uv](https://docs.astral.sh/uv/) and obtain approved [ADNI access](https://adni.loni.usc.edu/data-samples/adni-data/).
+2. Place all 18 exports in `csvs/` using the names in [Data requirements](DATA_REQUIREMENTS.md). The automated header check covers the 16 core files. The full run also requires both p-tau217 files.
+3. From the repository root, run the following command.
 
 ```bash
 bash run_all.sh
 ```
 
-This command:
+The runner uses Python 3.14 and the frozen environment. It downloads the public OASIS-2 workbook if absent. Use a clean output directory for each run. The scripts retain earlier outputs, and several checks expect the cohort size and coverage in the study extract. New data releases can change those counts.
 
-1. creates `.venv` from the committed `uv.lock`;
-2. runs `scripts/check_inputs.py` to verify all 16 ADNI files and columns;
-3. runs `scripts/run_final_analysis.py`;
-4. downloads and runs the OASIS-2 replication with
-   `scripts/run_oasis2_replication.py --download`; and
-5. rebuilds the manuscript and supplement with
-   `scripts/build_publication.py`.
+**Keep all raw data and local outputs private.** The directory `final_report_outputs/` includes participant-level predictions. Never commit or upload it, `csvs/` or `external_data/`. The repository distributes code and documentation only.
 
-Outputs are written to `final_report_outputs/` and `publication/`. These
-directories are intentionally untracked.
+## Analysis guide
 
-To validate inputs without running the models:
+| Script | Purpose |
+| --- | --- |
+| [run_final_analysis.py](scripts/run_final_analysis.py) | Cohort construction, nine stages, compact panels, continuous outcomes and sensitivity checks |
+| [run_kitchen_sink_baseline.py](scripts/run_kitchen_sink_baseline.py) | All 66 predictors, three algorithms and permutation importance |
+| [run_ptau217.py](scripts/run_ptau217.py) | Plasma coverage and paired comparison printed to the terminal |
+| [run_oasis2_replication.py](scripts/run_oasis2_replication.py) | Separate feasibility analysis using the public workbook |
+| [run_domain_checks.py](scripts/run_domain_checks.py) and [summarize_orders.py](scripts/summarize_orders.py) | Domain subsets and all 24 orders |
+| [run_split_checks.py](scripts/run_split_checks.py) and [run_coverage_checks.py](scripts/run_coverage_checks.py) | Partition sensitivity and observed versus imputed panels |
+| [refit.py](scripts/refit.py) and [audit.py](scripts/audit.py) | Participant bootstrap refits, phase comparisons, solver checks and recalibration |
+| [elastic_orders.py](scripts/elastic_orders.py), [timing.py](scripts/timing.py) and [panel_intervals.py](scripts/panel_intervals.py) | Algorithm sensitivity, index-date restriction and adjusted intervals |
 
-```bash
-uv sync --frozen
-.venv/bin/python scripts/check_inputs.py
-```
+The runner generates analysis outputs locally. Tables S1–S9 correspond to local tables 2–10. The unrestricted results are in `final_report_outputs/kitchen_sink/`. The revision analyses write tables S10–S23 to `final_report_outputs/domain_checks/`. The old Word generator was specific to an earlier analysis and is available in Git history.
 
-## Authoritative files
+## Post hoc comparisons (Tables S10–S14)
 
-- `run_all.sh`: single end-to-end entry point
-- `scripts/check_inputs.py`: input validation
-- `scripts/run_final_analysis.py`: ADNI cohort, models, inference, tables, and figures
-- `scripts/run_oasis2_replication.py`: OASIS-2 conceptual replication
-- `scripts/build_publication.py`: manuscript and supplement generation
-- `input_manifest.json`: machine-readable input contract
-- `uv.lock`: resolved software environment
+Use the supplied script versions together. In addition to the main analysis columns, retain ORIGPROT in DXSUM and the source dates SCANDATE (amyloid PET), DRAWDTE (legacy CSF) and EXAMDATE (plasma, Roche CSF and structural MRI). Each script runs as a separate Python process. For a targeted rerun after the primary analysis, execute run_domain_checks.py, summarize_orders.py, run_split_checks.py and run_coverage_checks.py in that order from scripts/. Aggregate tables are written to final_report_outputs/domain_checks. The first script checks that all 1,004 full-model predictions match the original staged L2 predictions to numerical tolerance. The OASIS-2 analysis uses the public longitudinal spreadsheet, including derived MRI measures, without image access.
 
-Exploratory notebooks and diagnostic scripts are not part of the publication
-pipeline.
+S10 gives performance, predictor counts before missingness indicators, mean predicted risk and observed event fractions. The base is age, sex, education and depressive symptoms. Every lettered model includes the base. C adds all 22 remaining cognitive and functional predictors, M the 26 MRI measures, G APOE epsilon-4 count and B the 13 biomarker variables. Their letter order in S10 and S11 identifies the set of features. The flags suffix adds 13 measurement indicators without biomarker values. Reduced models omit CDR-SB and FAQ. The phase holdout trains in the 384 ADNI1 participants and uses the 620 remaining participants for testing. After training-only coverage screening, 25 and 61 predictors remain.
 
-## Analysis design
+S11 reports paired AUROC differences, or differences of paired gains for four-term expressions. Plus and minus signs apply to AUROCs in the named sample. The stratified percentile intervals condition on predictions and do not adjust for multiplicity. Each observed test comparison uses all 26 clinical predictors, with fold-specific imputation, and requires the added measures to be observed. PET uses binary amyloid status alone. Legacy CSF uses ABETA, TAU and PTAU. Roche CSF uses ABETA42, TAU and PTAU. Plasma uses PLASMAPTAU181. MRI uses the full 26-variable MRI block. Dated rows also require a recorded measurement within 90 days either side of the index visit and before the next dated diagnostic visit.
 
-The primary cohort begins at each participant's first MCI visit. Progression is
-all-cause dementia within 24 months. Stable controls require at least 24 months
-of follow-up without dementia. Visit-level predictors are joined by `RID` and
-harmonized visit month. Preprocessing occurs within resampling folds. Classifier
-regularization is selected by inner cross-validation. Adjacent model increments
-use paired bootstrap inference with Benjamini-Hochberg correction. Minimal
-panels are selected using only the training partition before locked-test
-evaluation.
+S12 lists the 24 orders of C, M, G and B. The changes within each row sum to the full AUROC minus the base AUROC. Each domain mean weights all orders equally. S13 varies the random seed for the nested procedure from 42 to 46. Seed 42 comes from S11. ADNI denotes all predictors versus clinical predictors. The other rows compare each observed panel with the clinical model within the same participants. S14 adds the same panels one at a time in the full cohort with imputation. Its last line estimates the change in incremental AUROC when removing FAQ and CDR-SB from both models. This contrast has no single AUROC or Brier score. Differences across overlapping cohorts are descriptive.
+
+## Additional robustness checks
+
+The scripts included here supersede the earlier repository version. The corrected L2 analysis uses lbfgs with an unpenalized intercept. NEUROBAT uses the most complete form first within each nominal month, then fills missing subtests from co-occurring forms. The MoCA total is used as recorded. In this extract all GO and ADNI2 totals are missing. Counts by collection protocol differ from counts by original enrollment.
+
+Run the five final analysis scripts as separate processes after the steps above. All outputs below are in final_report_outputs/domain_checks. The analytic scripts use joblib for parallel fitting. The bootstrap may take several minutes or longer.
+
+* S15 reports 300 participant bootstrap refits with a fresh nested analysis per sample. Duplicate participants remain in the same fold, with multiplicity in fitting and scoring. Replicate zero checks the original point estimate. The L2 path warm-starts optimization for the inner grid. The intervals are approximate and unadjusted.
+* S16 reports numbers observed by enrollment group and outcome for each input. S17 compares solvers, removal of indicators, individual feature omissions, subgroup fitting, restricting evaluation and then training in fixed folds, and recalibration. Read each augmented model against its matching clinical reference. The pre-index PET check uses collection dates from day -90 through day 0. It does not require a dated subsequent assessment. S11 requires one. The audit also prints summary statistics on excluded participants, race and ethnicity, and MoCA totals.
+* S18 and S19 repeat all orders and the staged comparison by elastic net. S20 to S22 use the original cohort, masking dynamic measures with missing dates or dates outside the inclusive 90 days through index. Dates are visits, scans or sample collection dates. Genotype and demographic measures are retained. The date check describes measurement timing and cannot establish the date of result disclosure.
+* S23 provides pointwise 99% percentile bounds conditional on predictions for the five observed panels, using a Bonferroni adjustment within this group (20,000 stratified paired samples). They do not adjust the other exploratory analyses.

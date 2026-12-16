@@ -33,10 +33,10 @@ filenames:
 | `UGOTPTAU181.csv` | Plasma biomarker | Plasma p-tau181 |
 | `UPENNBIOMK_MASTER.csv` | CSF biomarkers | A-beta, total tau, and phosphorylated tau |
 | `UPENNBIOMK_ROCHE_ELECSYS.csv` | CSF biomarkers | Elecsys A-beta 40/42, total tau, and phosphorylated tau |
+| `C2N_PRECIVITYAD2_PLASMA.csv` | Plasma p-tau217 | RID, VISCODE2, EXAMDATE, pT217_C2N |
+| `UPENN_PLASMA_FUJIREBIO_QUANTERIX.csv` | Plasma p-tau217 | RID, VISCODE2, EXAMDATE, pT217_F |
 
-The machine-readable column contract is in `input_manifest.json`. Run
-`scripts/check_inputs.py` before analysis to identify missing files or columns.
-The script reads headers only.
+The header check in `scripts/check_inputs.py` covers the 16 core files in `input_manifest.json`. The revised analyses also use both plasma files above. Retain the original source columns, including ORIGPROT in DXSUM, COLPROT in MOCA, PTRACCAT and PTETHCAT in PTDEMOG, and the visit, examination, scan and collection dates used in `scripts/timing.py`.
 
 The expected layout is:
 
@@ -58,12 +58,14 @@ adni-phenotyping-depth-progression/
 │   ├── UCBERKELEY_AMY_6MM.csv
 │   ├── UGOTPTAU181.csv
 │   ├── UPENNBIOMK_MASTER.csv
-│   └── UPENNBIOMK_ROCHE_ELECSYS.csv
+│   ├── UPENNBIOMK_ROCHE_ELECSYS.csv
+│   ├── C2N_PRECIVITYAD2_PLASMA.csv
+│   └── UPENN_PLASMA_FUJIREBIO_QUANTERIX.csv
 ├── scripts/
 └── run_all.sh
 ```
 
-## OASIS-2 conceptual replication
+## OASIS-2 feasibility analysis
 
 Source repository: Open Access Series of Imaging Studies at Washington
 University.
@@ -88,14 +90,14 @@ bash run_all.sh
 To validate the ADNI inputs without fitting models:
 
 ```bash
-uv sync --frozen
+uv sync --frozen --python 3.14
 .venv/bin/python scripts/check_inputs.py
 ```
 
 To run only one analysis after environment setup:
 
 ```bash
-.venv/bin/python scripts/run_final_analysis.py
+.venv/bin/python scripts/run_final_analysis.py --keep-output
 .venv/bin/python scripts/run_oasis2_replication.py --download
-.venv/bin/python scripts/build_publication.py
+.venv/bin/python scripts/run_kitchen_sink_baseline.py
 ```

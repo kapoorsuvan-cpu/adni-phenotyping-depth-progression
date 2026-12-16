@@ -45,7 +45,7 @@ def pipeline():
         ("scale", StandardScaler()),
     ]), slice(0, None))])
     return Pipeline([("prep", prep), ("model", LogisticRegression(
-        solver="liblinear", random_state=SEED,
+        solver="lbfgs", tol=1e-7, random_state=SEED,
         max_iter=3000))])
 
 
@@ -166,11 +166,8 @@ def main():
                      "ROC-AUC CI low": lo, "ROC-AUC CI high": hi,
                      "PR-AUC": average_precision_score(c.y, p),
                      "Brier score": brier_score_loss(c.y, p),
-                     "ROC-AUC p vs 0.5": permutation_auc_p(
-                         c.y.to_numpy(), p, seed_offset=step_index),
                      "Source URL": SOURCE})
     tab = pd.DataFrame(rows)
-    tab["ROC-AUC FDR q vs 0.5"] = bh_adjust(tab["ROC-AUC p vs 0.5"])
     tab["Delta AUC"] = np.nan
     tab["Delta AUC CI low"] = np.nan
     tab["Delta AUC CI high"] = np.nan
@@ -182,7 +179,7 @@ def main():
             seed_offset=100 + i)
         tab.loc[i, ["Delta AUC", "Delta AUC CI low", "Delta AUC CI high",
                     "Delta AUC p"]] = values
-    tab["Delta AUC FDR q"] = bh_adjust(tab["Delta AUC p"])
+    tab=tab.drop(columns=["Delta AUC p"])
     TABLE.parent.mkdir(parents=True, exist_ok=True)
     FIGURE.parent.mkdir(parents=True, exist_ok=True)
     tab.to_csv(TABLE, index=False)
@@ -194,7 +191,7 @@ def main():
                 marker="o", capsize=4)
     ax.set_xticks(np.arange(3), tab["Feature set"])
     ax.set(ylabel="Leave-one-subject-out ROC-AUC (95% bootstrap CI)",
-           title="OASIS-2 conceptual external replication", ylim=(0, 1))
+           title="OASIS-2 feasibility analysis", ylim=(0, 1))
     fig.tight_layout(); fig.savefig(FIGURE, dpi=300); plt.close(fig)
     sha = hashlib.sha256(DATA.read_bytes()).hexdigest()
     (OUT / "oasis2_data_provenance.txt").write_text(
